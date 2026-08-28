@@ -1,0 +1,48 @@
+# Copy to poly-fade.yaml (or config/poly-fade.yaml) to override defaults.
+# Every key is optional; unknown keys are rejected loudly rather than ignored.
+# Secrets are NEVER read from this file - they come from the environment.
+
+universe:
+  min_liquidity_usd: 5000
+  min_volume_usd: 25000
+  min_price: 0.03
+  max_price: 0.97
+  min_days_to_resolution: 2
+  max_days_to_resolution: 120
+  max_spread: 0.06
+  max_markets: 400
+  # Sports and price-ladder markets are dominated by mechanical flow, so a
+  # sentiment read on them measures nothing.
+  exclude_tag_slugs: [sports, epl, nba, nfl, mlb, nhl]
+
+sentiment:
+  providers: [reddit, x, gdelt, hackernews]
+  lookback_days: 7      # corpus window handed to the scorer
+  baseline_days: 21     # window used to decide what "normal chatter" is
+  max_docs_per_provider: 60
+  max_docs_scored: 120
+  min_docs_required: 8  # below this, the market is skipped before any LLM call
+  queries_per_market: 3
+
+scoring:
+  model: claude-opus-5
+  effort: medium        # low | medium | high | xhigh | max
+  offline: false        # true = lexicon fallback, no API spend, not tradeable
+  min_relevance: 0.45
+
+signal:
+  min_divergence: 0.12  # |crowd probability - market price| worth looking at
+  kappa: 0.25           # how far past the market we lean, per unit of divergence
+  max_lean: 0.10        # hard clamp on that lean
+  kelly_fraction: 0.25
+  max_position_frac_of_bankroll: 0.05
+  max_frac_of_depth: 0.25
+  fee_bps: 0
+  min_net_edge: 0.02
+  min_score: 0.35
+
+runtime:
+  http_timeout: 20
+  cache_ttl_seconds: 900
+  max_workers: 6
+  out_dir: runs
