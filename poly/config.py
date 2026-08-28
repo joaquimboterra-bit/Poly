@@ -129,9 +129,42 @@ class RuntimeConfig:
     user_agent: str = "poly-fade/0.1 (research scanner)"
 
 
+def load_dotenv(path: str | Path = ".env") -> list[str]:
+    """Copy `KEY=value` lines from a .env file into the environment.
+
+    Setting environment variables by hand is the step people most often get
+    wrong, so a plain file next to the config is supported instead. A variable
+    already set in the real environment always wins - the file is a fallback,
+    never an override.
+
+    Returns the names it set, for the CLI to report.
+    """
+    env_path = Path(path)
+    if not env_path.exists():
+        return []
+
+    applied: list[str] = []
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].strip()
+        key, sep, value = line.partition("=")
+        if not sep:
+            continue
+        key = key.strip()
+        value = value.strip().strip("'\"")
+        if not key or not value or os.getenv(key):
+            continue
+        os.environ[key] = value
+        applied.append(key)
+    return applied
+
+
 @dataclass
 class Secrets:
-    """Read from the environment only - never from the YAML file."""
+    """Read from the environment (or a .env file) - never from the YAML file."""
 
     anthropic_api_key: str | None = None
     reddit_client_id: str | None = None
@@ -141,6 +174,7 @@ class Secrets:
 
     @classmethod
     def from_env(cls) -> "Secrets":
+        load_dotenv()
         return cls(
             anthropic_api_key=os.getenv("ANTHROPIC_API_KEY"),
             reddit_client_id=os.getenv("REDDIT_CLIENT_ID"),

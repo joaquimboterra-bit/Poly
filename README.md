@@ -36,12 +36,18 @@ the code will tell you so.
 
 ## Install
 
+**New to the terminal?** Read [GETTING_STARTED.md](GETTING_STARTED.md) instead —
+it starts from installing Python and assumes no coding experience.
+
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 ```
 
 ## Credentials
+
+Copy `.env.example` to `.env` and fill in what you have; the scanner reads it
+automatically. Real environment variables always win over the file.
 
 | Variable | Needed for | Notes |
 |---|---|---|

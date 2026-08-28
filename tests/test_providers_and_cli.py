@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -259,3 +260,48 @@ def test_cli_reports_network_failures_cleanly(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "network error" in output
     assert "egress proxy" in output
+
+
+# -- .env loading -----------------------------------------------------------
+
+
+def test_dotenv_populates_missing_variables(tmp_path, monkeypatch):
+    from poly.config import load_dotenv
+
+    env = tmp_path / ".env"
+    env.write_text(
+        "# a comment\n"
+        "\n"
+        'ANTHROPIC_API_KEY="sk-ant-from-file"\n'
+        "export REDDIT_CLIENT_ID=abc123\n"
+        "REDDIT_USER_AGENT=poly-fade by u/someone\n"
+        "MALFORMED_LINE\n"
+        "EMPTY_VALUE=\n"
+    )
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
+    monkeypatch.delenv("REDDIT_USER_AGENT", raising=False)
+
+    applied = load_dotenv(env)
+
+    assert set(applied) == {"ANTHROPIC_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_USER_AGENT"}
+    assert os.environ["ANTHROPIC_API_KEY"] == "sk-ant-from-file"
+    assert os.environ["REDDIT_USER_AGENT"] == "poly-fade by u/someone"
+    assert "EMPTY_VALUE" not in os.environ
+
+
+def test_dotenv_never_overrides_the_real_environment(tmp_path, monkeypatch):
+    from poly.config import load_dotenv
+
+    env = tmp_path / ".env"
+    env.write_text("ANTHROPIC_API_KEY=from-file\n")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "from-shell")
+
+    assert load_dotenv(env) == []
+    assert os.environ["ANTHROPIC_API_KEY"] == "from-shell"
+
+
+def test_dotenv_is_a_noop_when_absent(tmp_path):
+    from poly.config import load_dotenv
+
+    assert load_dotenv(tmp_path / "nothing-here") == []
